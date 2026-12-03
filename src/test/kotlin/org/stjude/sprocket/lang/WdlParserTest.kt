@@ -5,7 +5,9 @@ import com.intellij.testFramework.ParsingTestCase
 class WdlParserTest : ParsingTestCase("parser", "wdl", WdlParserDefinition()) {
     override fun getTestDataPath() = System.getProperty("user.dir") + "/src/test/assets"
 
-    fun testStruct() = doTest(true)
+    fun testStruct() = doTest(true, true)
 
-    fun testPrecedence() = doTest(true)
+    fun testPrecedence() = doTest(true, true)
+
+    fun testValidation() = doTest(true, true)
 }
