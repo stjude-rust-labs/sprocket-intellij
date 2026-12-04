@@ -36,6 +36,7 @@ class WdlLexerTest {
         assertSingleToken("version", WdlTokenTypes.KW_VERSION)
         assertSingleToken("workflow", WdlTokenTypes.KW_WORKFLOW)
         assertSingleToken("env", WdlTokenTypes.KW_ENV)
+        assertSingleToken("validation", WdlTokenTypes.KW_VALIDATION)
     }
 
     @Test

@@ -19,8 +19,9 @@
 wdlFile ::= (version_statement)? items
 
 // == RECOVERY UTILS ==
+private builtin_type ::= OBJECT_TYPE | PRIMITIVE_TYPE | MAP_TYPE | ARRAY_TYPE | PAIR_TYPE
 private item_start ::= KW_IMPORT | KW_STRUCT | KW_ENUM | KW_WORKFLOW | KW_TASK
-private type_start ::= OBJECT_TYPE | PRIMITIVE_TYPE | MAP_TYPE | ARRAY_TYPE | PAIR_TYPE | IDENTIFIER
+private type_start ::= builtin_type | IDENTIFIER
 private section_start ::= KW_INPUT | KW_OUTPUT | KW_META | KW_PARAMETER_META | KW_HINTS | KW_RUNTIME | KW_REQUIREMENTS
 private statement_start ::= KW_CALL | KW_IF | KW_SCATTER | type_start
 
@@ -71,7 +72,8 @@ enum_choice ::= <<comma_separated_list (IDENTIFIER (EQUAL expression)?)>>
 
 // == WORKFLOWS ==
 workflow ::= KW_WORKFLOW IDENTIFIER L_BRACE recoverable_workflow_body_element* R_BRACE { pin=1 }
-workflow_input_section ::= KW_INPUT L_BRACE recoverable_declaration* R_BRACE
+workflow_input_section ::= KW_INPUT L_BRACE recoverable_workflow_input_entry* R_BRACE { pin=1 }
+private workflow_input_entry ::= validation_block | declaration
 workflow_section ::= workflow_input_section | output_section | meta_section | parameter_meta_section | hints_section
 workflow_statement ::= call_statement | declaration | if_statement | scatter_statement
 workflow_body_element ::= workflow_section | workflow_statement
@@ -82,15 +84,38 @@ private recoverable_workflow_body_element ::= !(R_BRACE) workflow_body_element {
 }
 private body_element_recover ::= !(R_BRACE | item_start | section_start | statement_start)
 
-// == OUTPUT SECTION ==
-output_section ::= KW_OUTPUT L_BRACE output_section_body R_BRACE
-output_section_body ::= recoverable_output_declaration*
-output_declaration ::= type IDENTIFIER EQUAL expression
-
-private recoverable_output_declaration ::= !(R_BRACE) output_declaration {
+private recoverable_workflow_input_entry ::= !(R_BRACE | <<eof>> | item_start | section_start) workflow_input_entry {
     pin=1
-    recoverWhile=declaration_recover
+    recoverWhile=workflow_input_entry_recover
 }
+private workflow_input_entry_recover ::= !(R_BRACE | type_start | KW_VALIDATION | item_start | section_start)
+
+// == VALIDATION BLOCKS ==
+validation_block ::= KW_VALIDATION L_BRACE validation_block_body R_BRACE { pin=1 }
+validation_block_body ::= <<comma_separated_list recoverable_validation_entry>>
+validation_entry ::= expression COLON string_literal { pin=1 }
+
+private recoverable_validation_entry ::= !(R_BRACE | <<eof>> | validation_outer_boundary) validation_entry {
+    pin=1
+    recoverWhile=validation_entry_recover
+}
+// Unfortunately distinct from `item_start`/`statement_start` since they include valid expression tokens
+private validation_outer_boundary ::= KW_IMPORT | KW_STRUCT | KW_ENUM | KW_WORKFLOW
+                                     | KW_INPUT | KW_OUTPUT | KW_RUNTIME | KW_REQUIREMENTS
+                                     | KW_COMMAND | KW_ENV | KW_VALIDATION | builtin_type
+private validation_entry_recover ::= !(R_BRACE | COMMA | validation_outer_boundary)
+
+// == OUTPUT SECTION ==
+output_section ::= KW_OUTPUT L_BRACE output_section_body R_BRACE { pin=1 }
+output_section_body ::= recoverable_output_entry*
+private output_entry ::= validation_block | output_declaration
+output_declaration ::= type IDENTIFIER EQUAL expression { pin=3 }
+
+private recoverable_output_entry ::= !(R_BRACE | <<eof>> | item_start | section_start | KW_COMMAND) output_entry {
+    pin=1
+    recoverWhile=output_entry_recover
+}
+private output_entry_recover ::= !(R_BRACE | type_start | KW_VALIDATION | item_start | section_start | KW_COMMAND)
 
 // == META SECTION ==
 meta_section ::= KW_META L_BRACE recoverable_meta_entry* R_BRACE
@@ -127,7 +152,8 @@ scatter_statement ::= KW_SCATTER L_PAREN IDENTIFIER KW_IN expression R_PAREN wor
 
 // == TASK ==
 task ::= KW_TASK IDENTIFIER L_BRACE recoverable_task_body_element* R_BRACE { pin=1 }
-task_input_section ::= KW_INPUT L_BRACE recoverable_task_declaration* R_BRACE
+task_input_section ::= KW_INPUT L_BRACE recoverable_task_input_entry* R_BRACE { pin=1 }
+private task_input_entry ::= validation_block | task_declaration
 task_section ::= task_input_section | output_section | meta_section | parameter_meta_section | runtime_section | requirements_section | hints_section
 task_declaration ::= KW_ENV? declaration
 task_body_element ::= task_section | task_declaration | command_block
@@ -138,11 +164,11 @@ private recoverable_task_body_element ::= !(R_BRACE) task_body_element {
 }
 private task_body_element_recover ::= !(R_BRACE | item_start | section_start | statement_start | KW_COMMAND | KW_ENV)
 
-private recoverable_task_declaration ::= !(R_BRACE) task_declaration {
+private recoverable_task_input_entry ::= !(R_BRACE | <<eof>> | item_start | section_start | KW_COMMAND) task_input_entry {
     pin=1
-    recoverWhile=task_declaration_recover
+    recoverWhile=task_input_entry_recover
 }
-private task_declaration_recover ::= !(R_BRACE | type_start | KW_ENV)
+private task_input_entry_recover ::= !(R_BRACE | type_start | KW_ENV | KW_VALIDATION | item_start | section_start | KW_COMMAND)
 
 command_block ::= KW_COMMAND (curly_command_block|heredoc_command_block)
 curly_command_block ::= L_BRACE command_content R_BRACE { pin=1 }
@@ -170,13 +196,7 @@ requirements_section ::= KW_REQUIREMENTS L_BRACE recoverable_kv* R_BRACE
 
 // == DECLARATIONS ==
 declaration ::= type IDENTIFIER setter?
-setter ::= EQUAL expression
-
-private recoverable_declaration ::= !(R_BRACE) declaration {
-    pin=1
-    recoverWhile=declaration_recover
-}
-private declaration_recover ::= !(R_BRACE | type_start)
+setter ::= EQUAL expression { pin=1 }
 
 kv ::= IDENTIFIER COLON expression
 

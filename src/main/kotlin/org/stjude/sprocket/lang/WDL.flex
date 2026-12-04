@@ -91,6 +91,7 @@ KW_VERSION="version"
 KW_WORKFLOW="workflow"
 KW_ENV="env"
 KW_FROM="from"
+KW_VALIDATION="validation"
 
 // Types
 ARRAY_TYPE="Array"
@@ -248,6 +249,7 @@ IDENTIFIER=[:letter:]([:letter:]|[:digit:]|\_)*
     {KW_THEN}              { return KW_THEN; }
     {KW_ELSE}              { return KW_ELSE; }
     {KW_FROM}              { return KW_FROM; }
+    {KW_VALIDATION}        { return KW_VALIDATION; }
 
     // Primitives
     ({BOOLEAN_TYPE}

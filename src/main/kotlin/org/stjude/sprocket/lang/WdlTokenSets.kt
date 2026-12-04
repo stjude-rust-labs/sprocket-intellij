@@ -36,6 +36,7 @@ object WdlTokenSets {
                 WdlTokenTypes.KW_COMMAND,
                 WdlTokenTypes.KW_OBJECT,
                 WdlTokenTypes.KW_FROM,
+                WdlTokenTypes.KW_VALIDATION,
             ),
         )
     val OPERATORS =
