@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The `after` keyword is now highlighted.
 * Hexadecimal integer literals no longer absorb a following `|` (e.g. `0x1||true`).
 * Reserved keywords are now accepted as keys in `meta`, `parameter_meta`, `hints`, `runtime`, and `requirements` sections, metadata objects, and object literals, and as member names (e.g. `task.meta.import`). Such keys are no longer colored as keywords.
+* `after`, `env`, `from`, `validation`, and `version` can now be used as names in documents whose WDL version does not reserve them (e.g. `Int from = 1` in WDL 1.3 or `String version` in WDL 1.0).
 * Wildcard and member imports (`import * from ...` and `import { ... } from ...`) no longer accept a trailing `as` clause, which the specification forbids.
 
 ## [0.2.0] - 2026-07-09

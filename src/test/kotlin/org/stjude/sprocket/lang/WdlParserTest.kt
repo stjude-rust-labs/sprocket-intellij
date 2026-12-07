@@ -16,4 +16,6 @@ class WdlParserTest : ParsingTestCase("parser", "wdl", WdlParserDefinition()) {
     fun testImport() = doTest(true, true)
 
     fun testKeywordKeys() = doTest(true, true)
+
+    fun testVersionedKeywordNames() = doTest(true, true)
 }

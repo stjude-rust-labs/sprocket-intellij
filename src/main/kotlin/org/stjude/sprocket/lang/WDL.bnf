@@ -21,9 +21,20 @@ wdlFile ::= (version_statement)? items
 // == RECOVERY UTILS ==
 private builtin_type ::= OBJECT_TYPE | PRIMITIVE_TYPE | MAP_TYPE | ARRAY_TYPE | PAIR_TYPE
 private item_start ::= KW_IMPORT | KW_STRUCT | KW_ENUM | KW_WORKFLOW | KW_TASK
-private type_start ::= builtin_type | IDENTIFIER
+private type_start ::= builtin_type | type_identifier
 private section_start ::= KW_INPUT | KW_OUTPUT | KW_META | KW_PARAMETER_META | KW_HINTS | KW_RUNTIME | KW_REQUIREMENTS
 private statement_start ::= KW_CALL | KW_IF | KW_SCATTER | type_start
+
+// == NAMES ==
+// Keywords that were reserved after WDL 1.0: `after` and `version` (1.1), `env` (1.2), and `from`
+// and `validation` (1.4). The lexer always emits keyword tokens for them, so accept them wherever
+// a name is expected to keep documents of earlier versions parsing. The language server reports
+// version-specific misuse.
+private versioned_keyword ::= KW_AFTER | KW_ENV | KW_FROM | KW_VALIDATION | KW_VERSION
+private identifier ::= IDENTIFIER | versioned_keyword
+// `env` and `after` are left out to avoid ambiguity with the `env` declaration modifier and
+// with `call ... after`.
+private type_identifier ::= IDENTIFIER | KW_FROM | KW_VALIDATION
 
 // Any keyword may be used as a key in `meta`, `parameter_meta`, `hints`, `runtime`, and
 // `requirements` sections, metadata objects, and object literals, and as the member name in a
@@ -57,18 +68,18 @@ import_tree ::=
     | import_module
     | L_BRACE <<comma_separated_list import_member>> R_BRACE KW_FROM import_module_path
     | ASTERISK KW_FROM import_module_path
-import_member ::= IDENTIFIER (KW_AS IDENTIFIER)?
+import_member ::= identifier (KW_AS identifier)?
 import_module ::= import_module_path import_namespace? import_alias*
 import_module_path ::=
     single_line_string_literal
     | IDENTIFIER (SLASH IDENTIFIER)*
-import_namespace ::= KW_AS IDENTIFIER
-import_alias ::= KW_ALIAS IDENTIFIER KW_AS IDENTIFIER
+import_namespace ::= KW_AS identifier
+import_alias ::= KW_ALIAS identifier KW_AS identifier
 
 // == STRUCTS ==
-struct ::= KW_STRUCT IDENTIFIER L_BRACE recoverable_struct_entry* R_BRACE { pin=1 }
+struct ::= KW_STRUCT identifier L_BRACE recoverable_struct_entry* R_BRACE { pin=1 }
 struct_entry ::= struct_member | meta_section | parameter_meta_section
-struct_member ::= type IDENTIFIER
+struct_member ::= type identifier
 
 private recoverable_struct_entry ::= !(R_BRACE) struct_entry {
     pin=1
@@ -77,12 +88,12 @@ private recoverable_struct_entry ::= !(R_BRACE) struct_entry {
 private struct_entry_recover ::= !(R_BRACE | type_start | KW_META | KW_PARAMETER_META)
 
 // == ENUMS ==
-enum ::= KW_ENUM IDENTIFIER (enum_type)? L_BRACE enum_choice R_BRACE { pin=1 }
+enum ::= KW_ENUM identifier (enum_type)? L_BRACE enum_choice R_BRACE { pin=1 }
 enum_type ::= L_SQUARE type R_SQUARE
-enum_choice ::= <<comma_separated_list (IDENTIFIER (EQUAL expression)?)>>
+enum_choice ::= <<comma_separated_list (identifier (EQUAL expression)?)>>
 
 // == WORKFLOWS ==
-workflow ::= KW_WORKFLOW IDENTIFIER L_BRACE recoverable_workflow_body_element* R_BRACE { pin=1 }
+workflow ::= KW_WORKFLOW identifier L_BRACE recoverable_workflow_body_element* R_BRACE { pin=1 }
 workflow_input_section ::= KW_INPUT L_BRACE recoverable_workflow_input_entry* R_BRACE { pin=1 }
 private workflow_input_entry ::= validation_block | declaration
 workflow_section ::= workflow_input_section | output_section | meta_section | parameter_meta_section | hints_section
@@ -102,7 +113,8 @@ private recoverable_workflow_input_entry ::= !(R_BRACE | <<eof>> | item_start | 
 private workflow_input_entry_recover ::= !(R_BRACE | type_start | KW_VALIDATION | item_start | section_start)
 
 // == VALIDATION BLOCKS ==
-validation_block ::= KW_VALIDATION L_BRACE validation_block_body R_BRACE { pin=1 }
+// Pinned on `{` so that a pre-1.4 type named `validation` can still start a declaration
+validation_block ::= KW_VALIDATION L_BRACE validation_block_body R_BRACE { pin=2 }
 validation_block_body ::= <<comma_separated_list recoverable_validation_entry>>
 validation_entry ::= expression COLON string_literal { pin=1 }
 
@@ -120,7 +132,7 @@ private validation_entry_recover ::= !(R_BRACE | COMMA | validation_outer_bounda
 output_section ::= KW_OUTPUT L_BRACE output_section_body R_BRACE { pin=1 }
 output_section_body ::= recoverable_output_entry*
 private output_entry ::= validation_block | output_declaration
-output_declaration ::= type IDENTIFIER EQUAL expression { pin=3 }
+output_declaration ::= type identifier EQUAL expression { pin=3 }
 
 private recoverable_output_entry ::= !(R_BRACE | <<eof>> | item_start | section_start | KW_COMMAND) output_entry {
     pin=1
@@ -147,11 +159,11 @@ private recoverable_meta_entry ::= !(R_BRACE) meta_entry {
 
 call_statement ::= KW_CALL callable_lookup call_alias? call_after* call_inputs_block? { pin=1 }
 callable_lookup ::= fully_qualified_name
-call_alias ::= KW_AS IDENTIFIER
-call_after ::= KW_AFTER IDENTIFIER
+call_alias ::= KW_AS identifier
+call_after ::= KW_AFTER identifier
 call_inputs_block ::= L_BRACE call_inputs? R_BRACE
 call_inputs ::= (KW_INPUT COLON)? <<comma_separated_list call_input>>
-call_input ::= IDENTIFIER (EQUAL expression)?
+call_input ::= identifier (EQUAL expression)?
 
 workflow_block ::= L_BRACE workflow_statement* R_BRACE
 
@@ -159,10 +171,10 @@ if_statement ::= KW_IF condition workflow_block else_clause*
 condition ::= L_PAREN expression R_PAREN
 else_clause ::= KW_ELSE (KW_IF condition)? workflow_block
 
-scatter_statement ::= KW_SCATTER L_PAREN IDENTIFIER KW_IN expression R_PAREN workflow_block { pin=1 }
+scatter_statement ::= KW_SCATTER L_PAREN identifier KW_IN expression R_PAREN workflow_block { pin=1 }
 
 // == TASK ==
-task ::= KW_TASK IDENTIFIER L_BRACE recoverable_task_body_element* R_BRACE { pin=1 }
+task ::= KW_TASK identifier L_BRACE recoverable_task_body_element* R_BRACE { pin=1 }
 task_input_section ::= KW_INPUT L_BRACE recoverable_task_input_entry* R_BRACE { pin=1 }
 private task_input_entry ::= validation_block | task_declaration
 task_section ::= task_input_section | output_section | meta_section | parameter_meta_section | runtime_section | requirements_section | hints_section
@@ -206,7 +218,7 @@ runtime_section ::= KW_RUNTIME L_BRACE recoverable_kv* R_BRACE
 requirements_section ::= KW_REQUIREMENTS L_BRACE recoverable_kv* R_BRACE
 
 // == DECLARATIONS ==
-declaration ::= type IDENTIFIER setter?
+declaration ::= type identifier setter?
 setter ::= EQUAL expression { pin=1 }
 
 kv ::= key_name COLON expression
@@ -221,7 +233,7 @@ private kv_recover ::= !(R_BRACE | IDENTIFIER | any_keyword COLON)
 
 // == TYPES ==
 type ::= type_name QMARK?
-type_name ::= OBJECT_TYPE | PRIMITIVE_TYPE | map_expression | array_expression | pair_expression | IDENTIFIER
+type_name ::= OBJECT_TYPE | PRIMITIVE_TYPE | map_expression | array_expression | pair_expression | type_identifier
 array_expression ::= ARRAY_TYPE L_SQUARE type R_SQUARE PLUS?
 map_expression ::= MAP_TYPE L_SQUARE type COMMA type R_SQUARE
 pair_expression ::= PAIR_TYPE L_SQUARE type COMMA type R_SQUARE
@@ -296,7 +308,7 @@ private primary_group ::=
 if_expr ::= KW_IF expression KW_THEN expression KW_ELSE expression
 function_call_expr ::= IDENTIFIER L_PAREN <<comma_separated_list expression>> R_PAREN
 object_literal_expr ::= KW_OBJECT L_BRACE <<comma_separated_list object_kv>> R_BRACE
-struct_literal_expr ::= IDENTIFIER L_BRACE <<comma_separated_list object_kv>> R_BRACE
+struct_literal_expr ::= type_identifier L_BRACE <<comma_separated_list object_kv>> R_BRACE
 map_literal_expr ::= L_BRACE <<comma_separated_list map_kv>> R_BRACE
 array_literal_expr ::= L_SQUARE <<comma_separated_list expression>> R_SQUARE
 value_expr ::= string_literal | value_lookup | BOOLEAN | float_value | integer_value | NONE
@@ -309,11 +321,11 @@ map_kv ::= map_key COLON expression
 private map_key ::= expression | any_keyword
 object_kv ::= key_name COLON expression
 // `KW_TASK` is also a valid variable name
-value_lookup ::= (IDENTIFIER | KW_TASK | KW_META | KW_PARAMETER_META | KW_HINTS) {methods=[getReferences]}
+value_lookup ::= (identifier | KW_TASK | KW_META | KW_PARAMETER_META | KW_HINTS) {methods=[getReferences]}
 float_value ::= FLOAT
 integer_value ::= NUMBER
 
-fully_qualified_name ::= IDENTIFIER (DOT IDENTIFIER)*
+fully_qualified_name ::= identifier (DOT identifier)*
 
 meta comma_separated_list ::= ( <<p>> (COMMA <<p>>)* COMMA? )?
 
