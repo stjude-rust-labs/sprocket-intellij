@@ -12,6 +12,7 @@ object WdlTokenSets {
                 WdlTokenTypes.KW_VERSION,
                 WdlTokenTypes.KW_IMPORT,
                 WdlTokenTypes.KW_ALIAS,
+                WdlTokenTypes.KW_AFTER,
                 WdlTokenTypes.KW_STRUCT,
                 WdlTokenTypes.KW_ENUM,
                 WdlTokenTypes.KW_TASK,

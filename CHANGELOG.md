@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Added support for the new WDL 1.4 `validation` blocks to the parser ([#12](https://github.com/stjude-rust-labs/sprocket-intellij/pull/12)).
 
+### Fixed
+
+* The `after` keyword is now highlighted.
+
 ## [0.2.0] - 2026-07-09
 
 ### Added
