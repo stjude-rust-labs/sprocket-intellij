@@ -28,6 +28,7 @@ class WdlSyntaxHighlighter : SyntaxHighlighterBase() {
 
     companion object {
         val KEYWORD = TextAttributesKey.createTextAttributesKey("WDL_KEYWORD", DefaultLanguageHighlighterColors.KEYWORD)
+        val IDENTIFIER = TextAttributesKey.createTextAttributesKey("WDL_IDENTIFIER", DefaultLanguageHighlighterColors.IDENTIFIER)
         val STRING = TextAttributesKey.createTextAttributesKey("WDL_STRING", DefaultLanguageHighlighterColors.STRING)
         val COMMENT = TextAttributesKey.createTextAttributesKey("WDL_COMMENT", DefaultLanguageHighlighterColors.LINE_COMMENT)
         val DOC_COMMENT = TextAttributesKey.createTextAttributesKey("WDL_DOC_COMMENT", DefaultLanguageHighlighterColors.DOC_COMMENT)

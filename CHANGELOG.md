@@ -11,11 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Added support for the new WDL 1.4 `validation` blocks to the parser ([#12](https://github.com/stjude-rust-labs/sprocket-intellij/pull/12)).
 * Added support for WDL 1.4 binary integer literals (e.g. `0b1010`) to the lexer.
+* Added support for the WDL 1.4 unwrap operator (`x!`) to the parser.
+* Added support for `alias` clauses on symbolic module imports (e.g. `import openwdl/csvkit alias A as B`).
 
 ### Fixed
 
 * The `after` keyword is now highlighted.
 * Hexadecimal integer literals no longer absorb a following `|` (e.g. `0x1||true`).
+* Reserved keywords are now accepted as keys in `meta`, `parameter_meta`, `hints`, `runtime`, and `requirements` sections, metadata objects, and object literals, and as member names (e.g. `task.meta.import`). Such keys are no longer colored as keywords.
+* Wildcard and member imports (`import * from ...` and `import { ... } from ...`) no longer accept a trailing `as` clause, which the specification forbids.
 
 ## [0.2.0] - 2026-07-09
 

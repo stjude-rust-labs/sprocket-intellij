@@ -25,6 +25,17 @@ private type_start ::= builtin_type | IDENTIFIER
 private section_start ::= KW_INPUT | KW_OUTPUT | KW_META | KW_PARAMETER_META | KW_HINTS | KW_RUNTIME | KW_REQUIREMENTS
 private statement_start ::= KW_CALL | KW_IF | KW_SCATTER | type_start
 
+// Any keyword may be used as a key in `meta`, `parameter_meta`, `hints`, `runtime`, and
+// `requirements` sections, metadata objects, and object literals, and as the member name in a
+// member access (e.g. `task.meta.import`, see `member_name`). See openwdl/wdl#793.
+private key_name ::= IDENTIFIER | any_keyword
+private any_keyword ::=
+      KW_AFTER | KW_ALIAS | KW_AS | KW_CALL | KW_COMMAND | KW_ELSE | KW_ENUM | KW_ENV | KW_FROM
+    | KW_HINTS | KW_IF | KW_IMPORT | KW_IN | KW_INPUT | KW_LEFT | KW_META | KW_OBJECT | KW_OUTPUT
+    | KW_PARAMETER_META | KW_REQUIREMENTS | KW_RIGHT | KW_RUNTIME | KW_SCATTER | KW_STRUCT
+    | KW_TASK | KW_THEN | KW_VALIDATION | KW_VERSION | KW_WORKFLOW
+    | builtin_type | BOOLEAN | NONE | NULL
+
 // == VERSION ==
 version_statement ::= KW_VERSION FLOAT { pin=1 }
 
@@ -44,10 +55,10 @@ import_tree ::=
     single_line_string_literal import_namespace? import_alias*
     // v1.4+
     | import_module
-    | L_BRACE <<comma_separated_list import_member>> R_BRACE KW_FROM import_module
-    | ASTERISK KW_FROM import_module
+    | L_BRACE <<comma_separated_list import_member>> R_BRACE KW_FROM import_module_path
+    | ASTERISK KW_FROM import_module_path
 import_member ::= IDENTIFIER (KW_AS IDENTIFIER)?
-import_module ::= import_module_path import_namespace?
+import_module ::= import_module_path import_namespace? import_alias*
 import_module_path ::=
     single_line_string_literal
     | IDENTIFIER (SLASH IDENTIFIER)*
@@ -119,7 +130,7 @@ private output_entry_recover ::= !(R_BRACE | type_start | KW_VALIDATION | item_s
 
 // == META SECTION ==
 meta_section ::= KW_META L_BRACE recoverable_meta_entry* R_BRACE
-meta_entry ::= IDENTIFIER COLON meta_value
+meta_entry ::= key_name COLON meta_value
 meta_value ::= string_literal | meta_integer_value | meta_float_value | BOOLEAN | NULL | meta_object_value | meta_array_value
 meta_integer_value ::= (DASH)? integer_value
 meta_float_value ::= (DASH)? float_value
@@ -179,7 +190,7 @@ command_content_text ::= COMMAND_TEXT
 
 // == HINTS SECTION ==
 hints_section ::= KW_HINTS L_BRACE recoverable_hints_entry* R_BRACE
-hints_entry ::= IDENTIFIER COLON hints_entry_value
+hints_entry ::= key_name COLON hints_entry_value
 hints_entry_value ::= hints_declaration_entry | expression
 hints_declaration_entry ::= (KW_INPUT | KW_OUTPUT) L_BRACE (IDENTIFIER COLON hints_section)* R_BRACE
 
@@ -198,13 +209,15 @@ requirements_section ::= KW_REQUIREMENTS L_BRACE recoverable_kv* R_BRACE
 declaration ::= type IDENTIFIER setter?
 setter ::= EQUAL expression { pin=1 }
 
-kv ::= IDENTIFIER COLON expression
+kv ::= key_name COLON expression
 
 private recoverable_kv ::= !(R_BRACE) kv {
     pin=1
     recoverWhile=kv_recover
 }
-private kv_recover ::= !(R_BRACE | IDENTIFIER)
+// Keywords only count as an entry start when followed by `:` so that recovery in an unclosed
+// section doesn't stop at the next section keyword (e.g. `output {`).
+private kv_recover ::= !(R_BRACE | IDENTIFIER | any_keyword COLON)
 
 // == TYPES ==
 type ::= type_name QMARK?
@@ -245,7 +258,7 @@ expression ::=
   | div_expr
   | mod_expr
   | unary_expr
-  | member_access_expr
+  | postfix_group
   | primary_group
 
 logical_or_expr ::= expression DOUBLE_PIPE expression
@@ -260,7 +273,14 @@ mod_expr ::= expression PERCENT expression
 
 unary_expr ::= (LOGICAL_NOT | PLUS | DASH) expression
 
-member_access_expr ::= expression (L_SQUARE expression R_SQUARE | DOT (IDENTIFIER | KW_LEFT | KW_RIGHT))
+// Postfix operators share a priority and apply left to right: `a.b!.c`, `f(x)!`, `a[0]!`
+private postfix_group ::= member_access_expr | unwrap_expr
+member_access_expr ::= expression (L_SQUARE expression R_SQUARE | DOT member_name)
+// A keyword followed by `{` or `<<<` is never a member name. This keeps an incomplete `x.` from
+// swallowing a following section such as `output {` while the user is typing.
+private member_name ::= IDENTIFIER | any_keyword !(L_BRACE | HEREDOC_OPEN)
+// WDL 1.4 unwrap operator (`x!`). The lexer emits `!=` as `NOT_EQUAL`, so `x!=y` is an inequality.
+unwrap_expr ::= expression LOGICAL_NOT
 
 private primary_group ::=
     if_expr
@@ -283,8 +303,11 @@ value_expr ::= string_literal | value_lookup | BOOLEAN | float_value | integer_v
 pair_expr ::= L_PAREN expression COMMA expression R_PAREN
 paren_expr ::= L_PAREN expression R_PAREN
 
-map_kv ::= expression COLON expression
-object_kv ::= IDENTIFIER COLON expression
+map_kv ::= map_key COLON expression
+// Workflow `hints` objects (e.g. `call: { import: 1 }`) are parsed as map literals, so keywords
+// are accepted as map keys when the key is not an expression.
+private map_key ::= expression | any_keyword
+object_kv ::= key_name COLON expression
 // `KW_TASK` is also a valid variable name
 value_lookup ::= (IDENTIFIER | KW_TASK | KW_META | KW_PARAMETER_META | KW_HINTS) {methods=[getReferences]}
 float_value ::= FLOAT
