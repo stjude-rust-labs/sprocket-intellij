@@ -26,7 +26,7 @@
 ## Features
 
 - **LSP Integration.** Completions, diagnostics, hover documentation, go-to-definition, and references powered by Sprocket
-- **Syntax Highlighting.** TextMate grammar support for WDL 1.0 through 1.3
+- **Syntax Highlighting.** Native lexer and parser support for WDL 1.0 through 1.4
 - **Document Formatting.** Format WDL files on demand via LSP
 - **Status Bar Widget.** Monitor language server status at a glance
 - **Configurable.** Customize behavior via Settings → Tools → Sprocket
