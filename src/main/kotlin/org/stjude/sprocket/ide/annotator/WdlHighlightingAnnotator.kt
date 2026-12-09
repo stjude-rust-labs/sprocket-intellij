@@ -9,7 +9,6 @@ import com.intellij.psi.impl.source.tree.LeafPsiElement
 import com.intellij.psi.util.elementType
 import com.intellij.psi.util.parents
 import org.stjude.sprocket.ide.highlight.WdlSyntaxHighlighter
-import org.stjude.sprocket.lang.WdlTokenSets
 import org.stjude.sprocket.lang.psi.WdlTokenTypes
 
 /**
@@ -22,33 +21,15 @@ class WdlHighlightingAnnotator : Annotator {
     ) {
         if (holder.isBatchMode) return
         if (element !is LeafPsiElement) return
+        val elementType = element.elementType
 
-        val color =
-            when (element.elementType) {
-                WdlTokenTypes.IDENTIFIER -> determineIdentColor(element)
-                in WdlTokenSets.KEYWORDS -> determineKeywordKeyColor(element)
-                else -> null
-            } ?: return
+        if (elementType != WdlTokenTypes.IDENTIFIER) {
+            return
+        }
+
+        val color = determineIdentColor(element) ?: return
         holder.newSilentAnnotation(HighlightSeverity.INFORMATION).textAttributes(color).create()
     }
-
-    /**
-     * Keywords may be used as keys and member names (e.g. `meta { import: "x" }` or
-     * `task.meta.import`). The lexer still emits keyword tokens for them, so color them like an
-     * identifier in the same position instead of as keywords.
-     */
-    private fun determineKeywordKeyColor(element: PsiElement): TextAttributesKey? =
-        when (element.parent?.elementType) {
-            WdlTokenTypes.META_ENTRY,
-            WdlTokenTypes.HINTS_ENTRY,
-            -> determineIdentColor(element)
-            WdlTokenTypes.KV,
-            WdlTokenTypes.OBJECT_KV,
-            WdlTokenTypes.MAP_KV,
-            WdlTokenTypes.MEMBER_ACCESS_EXPR,
-            -> WdlSyntaxHighlighter.IDENTIFIER
-            else -> null
-        }
 
     private fun determineIdentColor(element: PsiElement): TextAttributesKey? {
         val parent = element.parent ?: return null
