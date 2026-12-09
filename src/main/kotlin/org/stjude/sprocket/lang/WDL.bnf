@@ -26,15 +26,15 @@ private section_start ::= KW_INPUT | KW_OUTPUT | KW_META | KW_PARAMETER_META | K
 private statement_start ::= KW_CALL | KW_IF | KW_SCATTER | type_start
 
 // == NAMES ==
-// Keywords that were reserved after WDL 1.0: `after` and `version` (1.1), `env` (1.2), and `from`
-// and `validation` (1.4). The lexer always emits keyword tokens for them, so accept them wherever
-// a name is expected to keep documents of earlier versions parsing. The language server reports
-// version-specific misuse.
-private versioned_keyword ::= KW_AFTER | KW_ENV | KW_FROM | KW_VALIDATION | KW_VERSION
+// Keywords that were reserved after WDL 1.0: `after` and `version` (1.1), `env` (1.2), `enum`
+// (1.3), and `from` and `validation` (1.4). The lexer always emits keyword tokens for them, so
+// accept them wherever a name is expected to keep documents of earlier versions parsing. The
+// language server reports version-specific misuse.
+private versioned_keyword ::= KW_AFTER | KW_ENUM | KW_ENV | KW_FROM | KW_VALIDATION | KW_VERSION
 private identifier ::= IDENTIFIER | versioned_keyword
-// `env` and `after` are left out to avoid ambiguity with the `env` declaration modifier and
-// with `call ... after`.
-private type_identifier ::= IDENTIFIER | KW_FROM | KW_VALIDATION
+// `env`, `after`, and `enum` are left out to avoid ambiguity with the `env` declaration modifier,
+// `call ... after`, and `enum` as an `item_start` recovery boundary.
+private type_identifier ::= IDENTIFIER | KW_FROM | KW_VALIDATION | KW_VERSION
 
 // Any keyword may be used as a key in `meta`, `parameter_meta`, `hints`, `runtime`, and
 // `requirements` sections, metadata objects, and object literals, and as the member name in a
@@ -63,13 +63,11 @@ private items ::= recoverable_item*
 // == IMPORTS ==
 import_stmt ::= KW_IMPORT import_tree { pin=1 }
 import_tree ::=
-    single_line_string_literal import_namespace? import_alias*
+    import_module_path import_namespace? import_alias*
     // v1.4+
-    | import_module
     | L_BRACE <<comma_separated_list import_member>> R_BRACE KW_FROM import_module_path
     | ASTERISK KW_FROM import_module_path
 import_member ::= identifier (KW_AS identifier)?
-import_module ::= import_module_path import_namespace? import_alias*
 import_module_path ::=
     single_line_string_literal
     | IDENTIFIER (SLASH IDENTIFIER)*

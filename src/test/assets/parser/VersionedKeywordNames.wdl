@@ -14,6 +14,10 @@ struct validation {
     from env
 }
 
+struct version {
+    Int enum
+}
+
 enum after { from, validation, env }
 
 task from {
@@ -21,14 +25,17 @@ task from {
         Int from = 1
         env String env = "x"
         validation after
+        Array[version] versions = []
     }
 
     command <<< >>>
 
     output {
         String version = "1.0.0"
+        Int enum = 2
         Int validation = from + 1
         from result = from { after: 1, validation: "x" }
+        version ver = version { enum: enum }
     }
 }
 

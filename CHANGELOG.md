@@ -18,8 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * The `after` keyword is now highlighted ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
 * Hexadecimal integer literals no longer absorb a following `|` (e.g. `0x1||true`) ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
-* Reserved keywords are now accepted as keys in `meta`, `parameter_meta`, `hints`, `runtime`, and `requirements` sections, metadata objects, and object literals, and as member names (e.g. `task.meta.import`). Such keys are no longer colored as keywords ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
-* `after`, `env`, `from`, `validation`, and `version` can now be used as names in documents whose WDL version does not reserve them (e.g. `Int from = 1` in WDL 1.3 or `String version` in WDL 1.0) ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
+* Reserved keywords are now accepted as keys in `meta`, `parameter_meta`, `hints`, `runtime`, and `requirements` sections, metadata objects, and object literals, and as member names (e.g. `task.meta.import`) ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
+* `after`, `enum`, `env`, `from`, `validation`, and `version` can now be used as names in documents whose WDL version does not reserve them (e.g. `Int from = 1` in WDL 1.3 or `String version` in WDL 1.0) ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
 * Wildcard and member imports (`import * from ...` and `import { ... } from ...`) no longer accept a trailing `as` clause, which the specification forbids ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
 
 ## [0.2.0] - 2026-07-09
