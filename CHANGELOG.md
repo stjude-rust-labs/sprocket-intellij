@@ -7,12 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 
+* JSON schema validation and completion for `sprocket.toml` and Sprocket test files ([#4](https://github.com/stjude-rust-labs/sprocket-intellij/pull/4)).
+* Run configurations for WDL workflows and tasks that run `sprocket run` ([#6](https://github.com/stjude-rust-labs/sprocket-intellij/pull/6)).
+* Support for the WDL and Sprocket test code lenses, which create `sprocket run` and `sprocket test` run configurations ([#8](https://github.com/stjude-rust-labs/sprocket-intellij/pull/8)).
 * Added support for the new WDL 1.4 `validation` blocks to the parser ([#12](https://github.com/stjude-rust-labs/sprocket-intellij/pull/12)).
 * Added support for WDL 1.4 binary integer literals (e.g. `0b1010`) to the lexer ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
 * Added support for the WDL 1.4 unwrap operator (`x!`) to the parser ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
 * Added support for `alias` clauses on symbolic module imports (e.g. `import openwdl/csvkit alias A as B`) ([#13](https://github.com/stjude-rust-labs/sprocket-intellij/pull/13)).
+
+### Changed
+
+* Raised the supported IDE build range to `263.*` ([#11](https://github.com/stjude-rust-labs/sprocket-intellij/pull/11)).
 
 ### Fixed
 
@@ -65,7 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Configurable output level (quiet, information, verbose)
 - Optional lint diagnostics
 
-[Unreleased]: https://github.com/stjude-rust-labs/sprocket-intellij/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/stjude-rust-labs/sprocket-intellij/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/stjude-rust-labs/sprocket-intellij/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/stjude-rust-labs/sprocket-intellij/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/stjude-rust-labs/sprocket-intellij/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/stjude-rust-labs/sprocket-intellij/releases/tag/v0.1.0
