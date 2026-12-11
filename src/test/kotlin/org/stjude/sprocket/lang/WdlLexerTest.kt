@@ -10,12 +10,14 @@ import org.stjude.sprocket.lang.psi.WdlTokenTypes
 class WdlLexerTest {
     @Test
     fun `keywords lex to a single keyword token`() {
+        assertSingleToken("after", WdlTokenTypes.KW_AFTER)
         assertSingleToken("alias", WdlTokenTypes.KW_ALIAS)
         assertSingleToken("as", WdlTokenTypes.KW_AS)
         assertSingleToken("call", WdlTokenTypes.KW_CALL)
         assertSingleToken("command", WdlTokenTypes.KW_COMMAND)
         assertSingleToken("else", WdlTokenTypes.KW_ELSE)
         assertSingleToken("enum", WdlTokenTypes.KW_ENUM)
+        assertSingleToken("from", WdlTokenTypes.KW_FROM)
         assertSingleToken("hints", WdlTokenTypes.KW_HINTS)
         assertSingleToken("if", WdlTokenTypes.KW_IF)
         assertSingleToken("in", WdlTokenTypes.KW_IN)
@@ -41,10 +43,16 @@ class WdlLexerTest {
 
     @Test
     fun `all numeric literal forms are supported`() {
+        assertSingleToken("0", WdlTokenTypes.NUMBER)
         assertSingleToken("1234", WdlTokenTypes.NUMBER)
         assertSingleToken("0xC4FEBABE", WdlTokenTypes.NUMBER)
         assertSingleToken("0xC4FEbabe", WdlTokenTypes.NUMBER)
+        assertSingleToken("0X1f", WdlTokenTypes.NUMBER)
         assertSingleToken("0o777", WdlTokenTypes.NUMBER)
+        assertSingleToken("0O17", WdlTokenTypes.NUMBER)
+        assertSingleToken("0755", WdlTokenTypes.NUMBER)
+        assertSingleToken("0b1010", WdlTokenTypes.NUMBER)
+        assertSingleToken("0B1", WdlTokenTypes.NUMBER)
         assertSingleToken("1.0", WdlTokenTypes.FLOAT)
         assertSingleToken("1.", WdlTokenTypes.FLOAT)
         assertSingleToken(".1", WdlTokenTypes.FLOAT)
@@ -52,6 +60,28 @@ class WdlLexerTest {
         assertSingleToken("1E10", WdlTokenTypes.FLOAT)
         assertSingleToken("1e+10", WdlTokenTypes.FLOAT)
         assertSingleToken("1e-10", WdlTokenTypes.FLOAT)
+        assertSingleToken("1.25e-3", WdlTokenTypes.FLOAT)
+        assertSingleToken(".5e2", WdlTokenTypes.FLOAT)
+    }
+
+    @Test
+    fun `numeric literals stop at the first invalid digit`() {
+        assertTokenTypes("0x1||true", WdlTokenTypes.NUMBER, WdlTokenTypes.DOUBLE_PIPE, WdlTokenTypes.BOOLEAN)
+        assertTokenTypes("0b12", WdlTokenTypes.NUMBER, WdlTokenTypes.NUMBER)
+        assertTokenTypes("a-1", WdlTokenTypes.IDENTIFIER, WdlTokenTypes.DASH, WdlTokenTypes.NUMBER)
+    }
+
+    @Test
+    fun `unwrap and inequality operators`() {
+        assertTokenTypes("x!", WdlTokenTypes.IDENTIFIER, WdlTokenTypes.LOGICAL_NOT)
+        assertTokenTypes("x!=y", WdlTokenTypes.IDENTIFIER, WdlTokenTypes.NOT_EQUAL, WdlTokenTypes.IDENTIFIER)
+        assertTokenTypes(
+            "x! == y",
+            WdlTokenTypes.IDENTIFIER,
+            WdlTokenTypes.LOGICAL_NOT,
+            WdlTokenTypes.DOUBLE_EQUAL,
+            WdlTokenTypes.IDENTIFIER,
+        )
     }
 
     @Test
